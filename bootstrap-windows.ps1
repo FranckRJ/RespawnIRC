@@ -39,10 +39,15 @@
 param(
     [string]$QtRootDir = 'C:\Qt',
     [string]$QtVersion = '5.15.2',
-    [string]$QtArch = 'win64_msvc2019_64',
+    [string]$QtArch = 'msvc2019_64',
     # Le numéro du SDK est à adapter, c'est celui qui était courant quand ces lignes ont été écrites.
     [string]$WindowsSdkComponent = 'Microsoft.VisualStudio.Component.Windows11SDK.26100',
-    [string]$AqtVersion = 'v3.3.0',
+    # 7zr.exe, pour les archives .7z de Qt : le tar de Windows ne connaît pas le LZMA. C'est la version
+    # réduite de 7-Zip, qui ne lit que le .7z, le seul format du dépôt de Qt, et tient en un seul
+    # fichier. Elle vient des releases GitHub de 7-Zip, vers lesquelles renvoie la page de
+    # téléchargement de 7-zip.org. L'empreinte est celle que GitHub affiche pour ce fichier.
+    [string]$SevenZipVersion = '26.06',
+    [string]$SevenZipSha256 = 'E80DB2DAD715A6C5ADABE292D31ED54E11F4E9B99CA349827B50573B175891BC',
     [string]$HunspellVersion = '1.7.3',
     [string]$ZlibVersion = '1.3.1',
     [string]$OpenSslVersion = '1.1.1w',
@@ -61,7 +66,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 $repoDir = $PSScriptRoot
 $downloadDir = Join-Path $repoDir 'build\bootstrap'
-$qtDir = Join-Path $QtRootDir "$QtVersion\msvc2019_64"
+$qtDir = Join-Path $QtRootDir "$QtVersion\$QtArch"
 
 # Les mêmes que dans windows-common.ps1, recopiées pour que ce script reste autonome : il tourne avant
 # que quoi que ce soit d'autre n'existe sur la machine. C'est le seul des quatre scripts Windows à
@@ -145,6 +150,100 @@ function Get-FileIfNeeded
 
     Write-Host "   téléchargement de $(Split-Path $Path -Leaf)..."
     Invoke-WebRequest $Url -OutFile $Path -TimeoutSec 1800
+}
+
+function Get-SevenZipBin
+{
+    $sevenZipBin = Join-Path $downloadDir "7zr-$SevenZipVersion.exe"
+    Get-FileIfNeeded -Url "https://github.com/ip7z/7zip/releases/download/$SevenZipVersion/7zr.exe" -Path $sevenZipBin
+
+    $hash = (Get-FileHash $sevenZipBin -Algorithm SHA256).Hash
+
+    if($hash -ne $SevenZipSha256)
+    {
+        Remove-Item $sevenZipBin -Force
+        throw "L'empreinte SHA-256 de 7zr.exe ne correspond pas : $hash au lieu de $SevenZipSha256. Fichier effacé, relancer le script ; si l'écart persiste, ne pas contourner la vérification sans comprendre."
+    }
+
+    return $sevenZipBin
+}
+
+# Les paquets d'un dépôt de Qt, réduits à ceux qui ont des archives à télécharger.
+function Get-PackagesOfQtRepository
+{
+    param([Parameter(Mandatory)][string]$BaseUrl, [Parameter(Mandatory)][string]$NameOfCache)
+
+    $xmlPath = Join-Path $downloadDir "Updates-$NameOfCache.xml"
+    Get-FileIfNeeded -Url "$BaseUrl/Updates.xml" -Path $xmlPath
+
+    [xml]$document = Get-Content $xmlPath -Raw -Encoding UTF8
+
+    return $document.Updates.PackageUpdate | Where-Object { $_.DownloadableArchives }
+}
+
+# Les archives d'un paquet, extraites dans $DestinationDir. download.qt.io renvoie les archives vers
+# des miroirs, mais sert lui-même le .sha256 de chacune : c'est contre lui qu'elles sont vérifiées.
+function Install-QtPackage
+{
+    param(
+        [Parameter(Mandatory)][string]$BaseUrl,
+        [Parameter(Mandatory)]$Packages,
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$DestinationDir,
+        [Parameter(Mandatory)][string]$SevenZipBin
+    )
+
+    $package = $Packages | Where-Object { $_.Name -eq $Name }
+
+    if(-not $package)
+    {
+        throw "Paquet introuvable dans le dépôt de Qt : $Name. Vérifier -QtVersion et -QtArch."
+    }
+
+    Write-Host "   $Name"
+
+    foreach($thisArchive in ($package.DownloadableArchives -split ','))
+    {
+        $archiveName = $thisArchive.Trim()
+
+        if(-not $archiveName)
+        {
+            continue
+        }
+
+        $archiveUrl = "$BaseUrl/$($package.Name)/$($package.Version)$archiveName"
+        $archivePath = Join-Path $downloadDir $archiveName
+        Get-FileIfNeeded -Url $archiveUrl -Path $archivePath
+
+        $expectedHash = ((Invoke-WebRequest "$archiveUrl.sha256" -UseBasicParsing).Content.Trim() -split '\s+')[0]
+        $hash = (Get-FileHash $archivePath -Algorithm SHA256).Hash
+
+        if($hash -ne $expectedHash)
+        {
+            Remove-Item $archivePath -Force
+            throw "L'empreinte SHA-256 de $archiveName ne correspond pas à celle de download.qt.io : fichier effacé, relancer le script."
+        }
+
+        Invoke-BuildTool -Name "7zr ($archiveName)" -Command {
+            & $SevenZipBin x $archivePath "-o$DestinationDir" -y -bso0 -bsp0
+        }
+    }
+}
+
+# Ce que l'installateur de Qt fait après l'extraction : un qt.conf, pour que qmake trouve son propre
+# dossier, et la licence libre dans qconfig.pri, sans quoi qmake réclame licheck.exe.
+function Complete-QtInstallation
+{
+    $qconfigPri = Join-Path $qtDir 'mkspecs\qconfig.pri'
+    (Get-Content $qconfigPri) -replace '^QT_EDITION = .*', 'QT_EDITION = OpenSource' -replace '^QT_LICHECK = .*', 'QT_LICHECK =' |
+        Set-Content $qconfigPri -Encoding Ascii
+
+    $qtConf = Join-Path $qtDir 'bin\qt.conf'
+
+    if(-not (Test-Path $qtConf))
+    {
+        Set-Content $qtConf "[Paths]`r`nPrefix=.." -Encoding Ascii
+    }
 }
 
 New-Item -ItemType Directory -Force -Path $downloadDir | Out-Null
@@ -253,10 +352,10 @@ else
     }
 }
 
-# 2. Qt. La 5.15.2 est la dernière version dont les binaires sont librement téléchargeables, et
-#    aqtinstall les récupère sans demander de compte Qt. qtmultimedia fait partie de l'installation
-#    de base, seul qtwebengine doit être demandé en plus — et c'est lui qui impose MSVC, Chromium ne
-#    se compilant pas avec MinGW.
+# 2. Qt, pris dans le dépôt en ligne de Qt sans compte ni installateur. Pas d'aqtinstall : aucune
+#    version publiée ne sait installer Qt 6.11 ou plus récent sous Windows. qtmultimedia fait partie
+#    du paquet de base, qtwebengine est demandé en plus — et c'est lui qui impose MSVC, Chromium ne se
+#    compilant pas avec MinGW.
 Write-Host "== 2/5 Qt $QtVersion avec QtWebEngine"
 
 if($SkipQt)
@@ -269,26 +368,20 @@ elseif(Test-Path (Join-Path $qtDir 'bin\qmake.exe'))
 }
 else
 {
-    $aqtBin = Join-Path $downloadDir 'aqt.exe'
-    Get-FileIfNeeded -Url "https://github.com/miurahr/aqtinstall/releases/download/$AqtVersion/aqt_x64.exe" -Path $aqtBin
+    Write-Host "   installation dans $qtDir (0,9 Go)..."
 
-    Write-Host "   installation dans $QtRootDir (0,9 Go)..."
+    $sevenZipBin = Get-SevenZipBin
+    $versionTag = $QtVersion -replace '\.', ''
+    $repoUrl = "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt5_$versionTag"
+    $packages = Get-PackagesOfQtRepository -BaseUrl $repoUrl -NameOfCache "qt5-$versionTag"
 
-    # aqt écrit un aqtinstall.log dans le dossier courant : on se place dans build\bootstrap pour
-    # qu'il y atterrisse avec le reste des téléchargements, et non à la racine du dépôt où il
-    # apparaîtrait dans git status.
-    Push-Location $downloadDir
-
-    try
+    # Les archives de Qt 5 commencent par 5.15.2\msvc2019_64\, d'où l'extraction dans $QtRootDir.
+    foreach($thisName in @("qt.qt5.$versionTag.win64_$QtArch", "qt.qt5.$versionTag.qtwebengine.win64_$QtArch"))
     {
-        Invoke-BuildTool -Name 'aqt' -Command {
-            & $aqtBin install-qt windows desktop $QtVersion $QtArch -m qtwebengine --outputdir $QtRootDir
-        }
+        Install-QtPackage -BaseUrl $repoUrl -Packages $packages -Name $thisName -DestinationDir $QtRootDir -SevenZipBin $sevenZipBin
     }
-    finally
-    {
-        Pop-Location
-    }
+
+    Complete-QtInstallation
 
     if(-not (Test-Path (Join-Path $qtDir 'bin\qmake.exe')))
     {
