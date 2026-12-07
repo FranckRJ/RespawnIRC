@@ -485,6 +485,18 @@ figée, nettement moins cher que de suivre les versions intermédiaires tous les
 
 C'est le seul vrai coût du gel, et il mérite d'être mesuré plutôt que redouté.
 
+**Mise à jour de décembre 2026 : le gel de Qt ne gèle plus Chromium d'office.** Depuis 6.12,
+QtWebEngine est un produit à part, au numéro calqué sur Chromium (6.140 pour Chromium 140), et la
+documentation de Qt (« Qt WebEngine and Qt Pdf Releases ») annonce qu'une version de QtWebEngine
+pourra servir avec la dernière LTS de Qt encore prise en charge, donc avec 6.12. Chacune est
+maintenue environ trois mois, par des versions correctives qui reprennent les correctifs de
+sécurité des Chromium suivants : la 6.140.0 de 6.12 a beau être basée sur Chromium 140, elle
+reprend ceux qui la concernent jusqu'à Chromium 157. Le dépôt de Qt la publie compilée sous 6.12.0
+et sous 6.12.1 ; dans `bootstrap-windows.ps1`, `$QtVersion` choisit la 6.12.x et
+`-WebEngineVersion` la version de QtWebEngine rangée dessous. Ce qui reste inconnu, c'est où et
+jusqu'à quand les binaires des versions suivantes seront publiés pour 6.12, et s'il y en aura
+encore de libres une fois 6.13 sortie : la nuance de licence plus bas vaut aussi pour eux.
+
 L'exposition est plus étroite qu'il n'y paraît. `useInternalNavigatorForLinks` vaut **`false`
 par défaut** (`settingTool.cpp:65`) : dans la configuration livrée, les liens des messages
 partent vers le navigateur du système, qui est à jour. Le Chromium embarqué ne rend que la

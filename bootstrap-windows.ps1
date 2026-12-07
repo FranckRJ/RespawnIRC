@@ -1,5 +1,5 @@
 ﻿# Installe de quoi compiler RespawnIRC sous Windows sur une machine vierge : les Build Tools de
-# Visual Studio, Qt 6.12.0 avec QtWebEngine, et Hunspell et zlib compilés à la main. Tout est posé
+# Visual Studio, Qt 6.12.1 avec QtWebEngine, et Hunspell et zlib compilés à la main. Tout est posé
 # dans la disposition attendue par les .pro, il n'y a rien à déplacer ensuite.
 #
 # Usage, depuis un PowerShell ordinaire, à la racine du dépôt :
@@ -39,16 +39,18 @@
 [CmdletBinding()]
 param(
     [string]$QtRootDir = 'C:\Qt',
-    [string]$QtVersion = '6.12.0',
+    [string]$QtVersion = '6.12.1',
     [string]$QtArch = 'msvc2022_64',
     # Les modules à prendre en plus du paquet de base, qui contient déjà qtdeclarative. QtWebEngine
     # n'en fait pas partie : depuis Qt 6.8 il est dans les « Extensions », un autre arbre du dépôt.
     [string[]]$QtModules = @('qtmultimedia', 'qtpositioning', 'qtwebchannel'),
     # Depuis Qt 6.12, QtWebEngine est publié comme un produit à part, avec son propre numéro
-    # (QTBUG-149519) : 61400 est la 6.140.0, celle qui accompagne Qt 6.12.0. Le dossier de
-    # l'architecture placé directement sous extensions/qtwebengine/6120 garde une préversion de
-    # juillet 2026, compilée contre un autre Qt6Gui : elle s'installe et se compile, mais le
-    # programme ne démarre pas (« ??0QAccessibleInterface@@QEAA@XZ » introuvable).
+    # (QTBUG-149519) : 61400 est la 6.140.0. Le dépôt de Qt la range sous 6120 et sous 6121, compilée
+    # contre chacune : celle de 6121 (26 novembre 2026) a deux correctifs de sécurité de Chromium de
+    # plus que celle de 6120. Ce sous-dossier ne se saute pas : sous 6120, le dossier de
+    # l'architecture placé directement sous extensions/qtwebengine/6120 est une préversion de
+    # juillet 2026, compilée contre un autre Qt6Gui, qui s'installe et se compile mais avec laquelle
+    # le programme ne démarre pas (« ??0QAccessibleInterface@@QEAA@XZ » introuvable).
     [string]$WebEngineVersion = '61400',
     # Le numéro du SDK est à adapter, c'est celui qui était courant quand ces lignes ont été écrites.
     [string]$WindowsSdkComponent = 'Microsoft.VisualStudio.Component.Windows11SDK.26100',

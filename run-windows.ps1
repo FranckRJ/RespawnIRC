@@ -1,6 +1,6 @@
 ﻿# Lance le RespawnIRC fraîchement compilé, sans passer par l'archive de dist-windows.ps1.
 #
-# Usage : .\run-windows.ps1 [-QtDir chemin\vers\Qt\6.12.0\msvc2022_64] [-Logs]
+# Usage : .\run-windows.ps1 [-QtDir chemin\vers\Qt\6.12.1\msvc2022_64] [-Logs]
 #
 # -Logs active RESPAWNIRC_DEBUG. Le paramètre ne peut pas s'appeler -Debug : c'est déjà le nom d'un
 # paramètre commun ajouté par CmdletBinding, et PowerShell refuse le script au chargement.

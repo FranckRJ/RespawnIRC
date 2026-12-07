@@ -12,10 +12,10 @@ antérieur au portage sur beaucoup de points ; là où un passage parle de Qt 5.
 `msvc2019_64`, d'OpenSSL ou d'`aqtinstall`, **c'est cette section-ci qui fait foi pour Windows**.
 Les sections macOS et Linux, elles, décrivent toujours l'état réel de ces deux plateformes.
 
-- **Windows : porté et vérifié.** Qt **6.12.0** `msvc2022_64`, C++17, compilation sans avertissement,
+- **Windows : porté et vérifié.** Qt **6.12.1** `msvc2022_64`, C++17, compilation sans avertissement,
   162 vérifications sans échec, archive fabriquée. Elle démarre sur un Windows 10 1809 vierge, sans redistribuable Visual C++,
-  connexion, sujets, deux sons, correcteur orthographique et RespawnIRC Navigator compris (essayé le 3 octobre 2026 ; l'envoi
-  d'un message l'avait été le 25 septembre, sous 6.11.2). Windows 10 1809 est le minimum de Qt 6.12, et le
+  connexion, sujets et RespawnIRC Navigator compris (essayé le 7 décembre 2026 ; les deux sons et le correcteur orthographique
+  l'avaient été le 3 octobre sous 6.12.0, l'envoi d'un message le 25 septembre sous 6.11.2). Windows 10 1809 est le minimum de Qt 6.12, et le
   README l'annonce. 6.12 est une LTS, la dernière à prendre en charge Windows 10 : on suit ses 6.12.x en
   montant `$QtVersion`, sans passer en 6.13 (voir la section F de `MIGRATION-QT6.md`) ;
 - **QtWebEngine a son propre numéro depuis Qt 6.12** (QTBUG-149519), que `bootstrap-windows.ps1` prend
@@ -25,6 +25,18 @@ Les sections macOS et Linux, elles, décrivent toujours l'état réel de ces deu
   `dist-windows.ps1`, puis le programme refuse de démarrer (« ??0QAccessibleInterface@@QEAA@XZ »
   introuvable dans `Qt6WebEngineCore.dll`). **À chaque nouvelle 6.12.x, regarder quel sous-dossier
   l'accompagne, et faire démarrer l'archive** : c'est le seul essai qui l'a vu ;
+- **un même numéro de QtWebEngine ne désigne pas un même Chromium.** Qt republie le paquet sous le
+  même dossier : le 61400 de 6120 a été remplacé le 11 novembre 2026, et l'archive essayée le
+  3 octobre embarquait Chromium 140.0.7339.225 corrigé jusqu'au 152, celle d'aujourd'hui
+  140.0.7339.264 corrigé jusqu'au 157. Le 61400 de 6121 a en plus deux correctifs de sécurité. Les
+  deux numéros se lisent dans `Qt6WebEngineCore.dll` (`strings`, ou
+  `qWebEngineChromiumVersion()` et `qWebEngineChromiumSecurityPatchVersion()`), et le second est
+  celui qui compte. La documentation de Qt annonce que les versions de QtWebEngine qui suivront
+  pourront servir avec Qt 6.12 tant que cette LTS est prise en charge (voir la section F de
+  `MIGRATION-QT6.md`) ; rien ne dit encore sous quel dossier leurs binaires seront publiés, ni
+  jusqu'à quand. La 6.140.1 est en préparation. Pour en changer, le bootstrap ne suffit pas tel
+  quel : il saute toute l'étape Qt dès que `qmake.exe` est là, donc le dossier de Qt est à effacer
+  d'abord ;
 - **macOS et Linux : pas portés, et leur compilation est cassée.** C'est délibéré : le mainteneur a
   demandé de les traiter à part pour que leurs commits soient lisibles. `unix-common.sh`,
   `build-unix.sh` et `dist-macos.sh` désignent toujours un Qt 5.15.2, contre lequel le code ne
@@ -80,8 +92,10 @@ Les chantiers laissés ouverts sciemment le 17 août 2026, **à ne pas entamer s
 4. **Optionnel, et à ne pas confondre avec les précédents : remplacer QtWebEngine par WebView2.**
    Simple note d'intention, rien n'a été étudié. L'idée se défend d'elle-même au vu des chiffres
    ci-dessous — le seul `Qt6WebEngineCore.dll` fait 194 Mo, soit 69 % de l'archive, et WebView2
-   s'appuie sur l'Edge du système au lieu d'embarquer son propre Chromium. Ce serait aussi la fin du
-   « Chromium figé » qu'impose le gel sur 6.12, puisque celui du système est mis à jour par Windows.
+   s'appuie sur l'Edge du système au lieu d'embarquer son propre Chromium. Ce serait aussi la fin
+   d'un Chromium qu'il faut mettre à jour soi-même, en livrant une nouvelle archive, puisque celui
+   du système est mis à jour par Windows. Le gel sur 6.12 ne le fige plus forcément (voir plus
+   haut), mais rien ne garantit des binaires libres de QtWebEngine pour 6.12 après la sortie de 6.13.
    En face : ce n'est pas un module Qt, l'intégration serait à écrire, et les deux usages actuels
    (page de connexion et « RespawnIRC Navigator ») seraient à reprendre. **À examiner avec le
    mainteneur avant tout travail.**
