@@ -4,7 +4,7 @@
 # jamais écrits : sous Windows tout ce que le programme écrit va dans userdata/, à côté de
 # l'exécutable, ce qui garde l'ensemble portable.
 #
-# Usage : .\dist-windows.ps1 [-QtDir chemin\vers\Qt\6.12.0\msvc2022_64] [-Clean] [-SkipTests]
+# Usage : .\dist-windows.ps1 [-QtDir chemin\vers\Qt\6.12.1\msvc2022_64] [-Clean] [-SkipTests]
 #         [-HunspellLibName hunspell-1.7] [-ZlibLibName zlibstatic]
 # À défaut, le Qt utilisé est celui dont le qmake est dans le PATH.
 #
