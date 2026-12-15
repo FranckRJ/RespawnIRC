@@ -14,12 +14,12 @@ Les sections macOS et Linux, elles, décrivent toujours l'état réel de ces deu
 
 - **Windows : porté et vérifié.** Qt **6.12.1** `msvc2022_64`, C++17, compilation sans avertissement,
   162 vérifications sans échec, archive fabriquée. Elle démarre sur un Windows 10 1809 vierge, sans redistribuable Visual C++,
-  connexion, sujets et RespawnIRC Navigator compris (essayé le 7 décembre 2026 ; les deux sons et le correcteur orthographique
+  connexion, sujets et RespawnIRC Navigator compris (essayé le 15 décembre 2026 avec QtWebEngine 6.140.1 ; les deux sons et le correcteur orthographique
   l'avaient été le 3 octobre sous 6.12.0, l'envoi d'un message le 25 septembre sous 6.11.2). Windows 10 1809 est le minimum de Qt 6.12, et le
   README l'annonce. 6.12 est une LTS, la dernière à prendre en charge Windows 10 : on suit ses 6.12.x en
   montant `$QtVersion`, sans passer en 6.13 (voir la section F de `MIGRATION-QT6.md`) ;
 - **QtWebEngine a son propre numéro depuis Qt 6.12** (QTBUG-149519), que `bootstrap-windows.ps1` prend
-  dans `-WebEngineVersion` : 61400, la 6.140.0. Le dossier `msvc2022_64` placé directement sous
+  dans `-WebEngineVersion` : 61401, la 6.140.1. Le dossier `msvc2022_64` placé directement sous
   `extensions/qtwebengine/6120` du dépôt de Qt garde une préversion de juillet 2026, compilée contre un
   autre `Qt6Gui` : avec elle tout s'installe, se compile et passe le contrôle au `dumpbin` de
   `dist-windows.ps1`, puis le programme refuse de démarrer (« ??0QAccessibleInterface@@QEAA@XZ »
@@ -28,7 +28,9 @@ Les sections macOS et Linux, elles, décrivent toujours l'état réel de ces deu
 - **un même numéro de QtWebEngine ne désigne pas un même Chromium.** Qt republie le paquet sous le
   même dossier : le 61400 de 6120 a été remplacé le 11 novembre 2026, et l'archive essayée le
   3 octobre embarquait Chromium 140.0.7339.225 corrigé jusqu'au 152, celle d'aujourd'hui
-  140.0.7339.264 corrigé jusqu'au 157. Le 61400 de 6121 a en plus deux correctifs de sécurité. Les
+  140.0.7339.264 corrigé jusqu'au 157. Le 61400 de 6121 a en plus deux correctifs de sécurité. Le
+  61401 de 6121, publié le 10 décembre 2026, garde la même base 140.0.7339.264 et va jusqu'au
+  158.0.8127.89 : c'est le numéro de QtWebEngine, cette fois, qui change avec les correctifs. Les
   deux numéros se lisent dans `Qt6WebEngineCore.dll` (`strings`, ou
   `qWebEngineChromiumVersion()` et `qWebEngineChromiumSecurityPatchVersion()`), et le second est
   celui qui compte. La documentation de Qt annonce que les versions de QtWebEngine qui suivront
