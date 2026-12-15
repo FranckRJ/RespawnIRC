@@ -45,13 +45,14 @@ param(
     # n'en fait pas partie : depuis Qt 6.8 il est dans les « Extensions », un autre arbre du dépôt.
     [string[]]$QtModules = @('qtmultimedia', 'qtpositioning', 'qtwebchannel'),
     # Depuis Qt 6.12, QtWebEngine est publié comme un produit à part, avec son propre numéro
-    # (QTBUG-149519) : 61400 est la 6.140.0. Le dépôt de Qt la range sous 6120 et sous 6121, compilée
-    # contre chacune : celle de 6121 (26 novembre 2026) a deux correctifs de sécurité de Chromium de
-    # plus que celle de 6120. Ce sous-dossier ne se saute pas : sous 6120, le dossier de
-    # l'architecture placé directement sous extensions/qtwebengine/6120 est une préversion de
-    # juillet 2026, compilée contre un autre Qt6Gui, qui s'installe et se compile mais avec laquelle
-    # le programme ne démarre pas (« ??0QAccessibleInterface@@QEAA@XZ » introuvable).
-    [string]$WebEngineVersion = '61400',
+    # (QTBUG-149519) : 61401 est la 6.140.1, publiée sous 6121 le 10 décembre 2026. Le dépôt de Qt
+    # range chaque version de QtWebEngine sous la 6.12.x contre laquelle elle est compilée : la
+    # 6.140.0 (61400) est sous 6120 et sous 6121, la 6.140.1 sous 6121 seulement. Ce sous-dossier ne
+    # se saute pas : sous 6120, le dossier de l'architecture placé directement sous
+    # extensions/qtwebengine/6120 est une préversion de juillet 2026, compilée contre un autre
+    # Qt6Gui, qui s'installe et se compile mais avec laquelle le programme ne démarre pas
+    # (« ??0QAccessibleInterface@@QEAA@XZ » introuvable).
+    [string]$WebEngineVersion = '61401',
     # Le numéro du SDK est à adapter, c'est celui qui était courant quand ces lignes ont été écrites.
     [string]$WindowsSdkComponent = 'Microsoft.VisualStudio.Component.Windows11SDK.26100',
     # 7zr.exe, pour les archives .7z de Qt : le tar de Windows ne connaît pas le LZMA. C'est la version

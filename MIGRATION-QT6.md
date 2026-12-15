@@ -493,9 +493,14 @@ maintenue environ trois mois, par des versions correctives qui reprennent les co
 sécurité des Chromium suivants : la 6.140.0 de 6.12 a beau être basée sur Chromium 140, elle
 reprend ceux qui la concernent jusqu'à Chromium 157. Le dépôt de Qt la publie compilée sous 6.12.0
 et sous 6.12.1 ; dans `bootstrap-windows.ps1`, `$QtVersion` choisit la 6.12.x et
-`-WebEngineVersion` la version de QtWebEngine rangée dessous. Ce qui reste inconnu, c'est où et
-jusqu'à quand les binaires des versions suivantes seront publiés pour 6.12, et s'il y en aura
-encore de libres une fois 6.13 sortie : la nuance de licence plus bas vaut aussi pour eux.
+`-WebEngineVersion` la version de QtWebEngine rangée dessous. La 6.140.1, publiée le 10 décembre
+2026, se range sous 6.12.1 à côté de la 6.140.0 et reprend les correctifs jusqu'à Chromium 158.
+Qt dit jusqu'à quand : les versions de QtWebEngine publiées après Qt 6.16.0, la LTS suivante,
+serviront encore avec 6.12, et leur support s'arrête avec celui de 6.12, le 30 septembre 2031. Ce
+que Qt ne dit pas, c'est si leurs binaires resteront libres une fois 6.13 sortie : passé les
+premières versions correctives d'une LTS, l'accès immédiat est réservé aux clients commerciaux, et
+pour 6.8 le dépôt public de Qt s'arrête à 6.8.3, QtWebEngine compris. Le code de QtWebEngine reste
+sous LGPL (voir la nuance plus bas), mais le compiler soi-même, c'est compiler Chromium.
 
 L'exposition est plus étroite qu'il n'y paraît. `useInternalNavigatorForLinks` vaut **`false`
 par défaut** (`settingTool.cpp:65`) : dans la configuration livrée, les liens des messages
