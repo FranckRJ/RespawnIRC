@@ -23,7 +23,10 @@
 # du script garde toute sa valeur.
 #
 # Le script est réentrant : chaque étape est sautée si son résultat est déjà là, on peut donc le
-# relancer après un échec sans tout retélécharger.
+# relancer après un échec sans tout retélécharger. Qt est reconnu à son qmake.exe, mais il est aussi
+# réinstallé en entier quand son QtWebEngine n'est pas celui de -WebEngineVersion : c'est ainsi qu'on
+# passe à une nouvelle version de QtWebEngine, qui se range sous la même 6.12.x et donc dans le même
+# dossier.
 #
 # Compter une trentaine de minutes et environ 7 Go sur le disque, presque entièrement pour les
 # Build Tools (3,3 Go) et Qt (3,8 Go une fois extrait pour 0,5 Go téléchargés, QtWebEngine compris),
@@ -256,6 +259,23 @@ function Complete-QtInstallation
     }
 }
 
+# Le numéro de dossier de la version de QtWebEngine installée dans $qtDir (61401 pour la 6.140.1),
+# écrit comme -WebEngineVersion, ou $null sans QtWebEngine. Il se lit dans la DLL elle-même : ce qui a
+# été installé par une version antérieure de ce script n'a laissé aucune autre trace.
+function Get-InstalledWebEngineVersion
+{
+    $webEngineCore = Join-Path $qtDir 'bin\Qt6WebEngineCore.dll'
+
+    if(-not (Test-Path $webEngineCore))
+    {
+        return $null
+    }
+
+    $version = [version](Get-Item $webEngineCore).VersionInfo.ProductVersion
+
+    return "$($version.Major)$($version.Minor)$($version.Build)"
+}
+
 New-Item -ItemType Directory -Force -Path $downloadDir | Out-Null
 
 # 1. Les Build Tools. Les deux composants sont nécessaires : VC.Tools.x86.x64 seul pose bien cl.exe
@@ -367,16 +387,29 @@ else
 #    impose MSVC, Chromium ne se compilant pas avec MinGW.
 Write-Host "== 2/4 Qt $QtVersion avec QtWebEngine"
 
+$isQtInstalled = Test-Path (Join-Path $qtDir 'bin\qmake.exe')
+$installedWebEngineVersion = if($isQtInstalled) { Get-InstalledWebEngineVersion } else { $null }
+
 if($SkipQt)
 {
     Write-Host "   ignoré (-SkipQt)"
 }
-elseif(Test-Path (Join-Path $qtDir 'bin\qmake.exe'))
+elseif($isQtInstalled -and $installedWebEngineVersion -eq $WebEngineVersion)
 {
-    Write-Host "   déjà installé dans $qtDir"
+    Write-Host "   déjà installé dans $qtDir, avec QtWebEngine $WebEngineVersion"
 }
 else
 {
+    # Un autre QtWebEngine est installé : tout le dossier est remplacé plutôt que d'extraire le nouveau
+    # par-dessus, ce qui laisserait en place les fichiers de l'ancien qu'un nouveau n'aurait plus. Ça
+    # ne s'est pas vu entre 61400 et 61401, qui ont le même nombre de fichiers, mais rien ne le promet.
+    if($isQtInstalled)
+    {
+        $installedDescription = if($installedWebEngineVersion) { "QtWebEngine $installedWebEngineVersion" } else { "aucun QtWebEngine" }
+        Write-Host "   $qtDir a $installedDescription au lieu de $WebEngineVersion : effacé pour être réinstallé"
+        Remove-Item -Recurse -Force $qtDir
+    }
+
     Write-Host "   installation dans $qtDir (0,5 Go à télécharger, 3,8 Go une fois extrait)..."
 
     $sevenZipBin = Get-SevenZipBin

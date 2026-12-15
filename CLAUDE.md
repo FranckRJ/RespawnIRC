@@ -33,10 +33,10 @@ Les sections macOS et Linux, elles, décrivent toujours l'état réel de ces deu
   `qWebEngineChromiumVersion()` et `qWebEngineChromiumSecurityPatchVersion()`), et le second est
   celui qui compte. La documentation de Qt annonce que les versions de QtWebEngine qui suivront
   pourront servir avec Qt 6.12 tant que cette LTS est prise en charge (voir la section F de
-  `MIGRATION-QT6.md`) ; rien ne dit encore sous quel dossier leurs binaires seront publiés, ni
-  jusqu'à quand. La 6.140.1 est en préparation. Pour en changer, le bootstrap ne suffit pas tel
-  quel : il saute toute l'étape Qt dès que `qmake.exe` est là, donc le dossier de Qt est à effacer
-  d'abord ;
+  `MIGRATION-QT6.md`) ; la 6.140.1 est publiée sous le même dossier `6121` que la 6.140.0. Pour en
+  changer, il suffit de monter `-WebEngineVersion` : le bootstrap lit la version installée dans
+  `Qt6WebEngineCore.dll` et réinstalle tout le dossier de Qt quand ce n'est pas celle demandée,
+  alors qu'il sautait auparavant l'étape Qt dès que `qmake.exe` était là ;
 - **macOS et Linux : pas portés, et leur compilation est cassée.** C'est délibéré : le mainteneur a
   demandé de les traiter à part pour que leurs commits soient lisibles. `unix-common.sh`,
   `build-unix.sh` et `dist-macos.sh` désignent toujours un Qt 5.15.2, contre lequel le code ne
